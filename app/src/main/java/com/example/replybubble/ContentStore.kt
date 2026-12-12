@@ -91,18 +91,55 @@ object ContentStore {
         "已更新到 v${remote.version}（${remote.cases.size} 个案例 / ${remote.anchors.size} 句锚点）"
     }
 
+    private val RAW_PATTERN =
+        Regex("""https?://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)""")
+    private val JSDELIVR_PATTERN =
+        Regex("""https?://cdn\.jsdelivr\.net/gh/([^/]+)/([^@]+)@([^/]+)/(.+)""")
+
+    /**
+     * raw.githubusercontent.com 在国内经常连不通，
+     * 这里按顺序试：原地址 -> jsDelivr 镜像 -> ghproxy 代理。
+     */
+    private fun candidates(url: String): List<String> {
+        val out = LinkedHashSet<String>()
+        out.add(url)
+        RAW_PATTERN.find(url)?.let { m ->
+            val (owner, repo, branch, path) = m.destructured
+            out.add("https://cdn.jsdelivr.net/gh/$owner/$repo@$branch/$path")
+            out.add("https://ghproxy.net/$url")
+        }
+        JSDELIVR_PATTERN.find(url)?.let { m ->
+            val (owner, repo, branch, path) = m.destructured
+            out.add("https://raw.githubusercontent.com/$owner/$repo/$branch/$path")
+        }
+        return out.toList()
+    }
+
     private fun httpGet(url: String): String {
+        var lastError: String? = null
+        for (candidate in candidates(url)) {
+            try {
+                return fetch(candidate)
+            } catch (e: Exception) {
+                lastError = "$candidate -> ${e.message}"
+            }
+        }
+        throw IOException("下载失败，所有地址都不通：$lastError")
+    }
+
+    private fun fetch(url: String): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 20_000
+            instanceFollowRedirects = true
             setRequestProperty("Cache-Control", "no-cache")
         }
         try {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
-            if (code !in 200..299) throw IOException("下载失败 HTTP $code")
+            if (code !in 200..299) throw IOException("HTTP $code")
             return body
         } finally {
             conn.disconnect()
