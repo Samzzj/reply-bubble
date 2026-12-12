@@ -128,12 +128,16 @@ object ContentStore {
     }
 
     private fun fetch(url: String): String {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+        // 加时间戳：raw.githubusercontent.com 有 5 分钟 CDN 缓存，
+        // 不带这个参数会一直拿到旧版本（表现为「远端 v4，当前 v6」）。
+        val busted = url + (if (url.contains('?')) "&" else "?") + "_t=" + System.currentTimeMillis()
+        val conn = (URL(busted).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 20_000
             instanceFollowRedirects = true
-            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("Cache-Control", "no-cache, no-store")
+            setRequestProperty("Pragma", "no-cache")
         }
         try {
             val code = conn.responseCode
