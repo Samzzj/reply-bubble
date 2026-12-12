@@ -130,6 +130,12 @@ object ReplyEngine {
 
     private fun buildSystem(pack: ContentPack, cases: List<ContentCase>): String = buildString {
         appendLine(pack.prompt.attitude)
+
+        if (pack.prompt.tone.isNotBlank()) {
+            appendLine()
+            appendLine(pack.prompt.tone)
+        }
+
         appendLine()
         appendLine(pack.prompt.judge)
 
@@ -154,6 +160,10 @@ object ReplyEngine {
         if (pack.prompt.gate.isNotBlank()) {
             appendLine()
             appendLine(pack.prompt.gate)
+        }
+        if (pack.prompt.caution.isNotBlank()) {
+            appendLine()
+            appendLine(pack.prompt.caution)
         }
 
         appendLine()
@@ -185,7 +195,7 @@ object ReplyEngine {
 
         appendLine()
         appendLine("输出 $targetCount 条，level 依次是 $levelHint。")
-        appendLine("短促有劲，5-25字最佳，超过 35 字一律太啰嗦。")
+        appendLine("短促有劲，F 档 5-25 字最佳，超过 35 字太啰嗦；若切到 S 甜档，按 tone 里 20-45 字的规矩写。")
         appendLine("${targetCount}条尽量拉开角度，开头三个字不能重复。")
         appendLine("先用一句大白话填 plan 判断她这句话的漏洞和怎么痞着接，再写出让女生想回嘴的 replies。只输出 JSON，不要 markdown 代码块，不要任何解释：")
         append("""{"plan":"对方情绪与漏洞/怎么痞坏反打","replies":[{"level":"1","text":"..."}]}""")

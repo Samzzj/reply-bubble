@@ -11,7 +11,10 @@ data class ContentPrompt(
     // v3 内容包新增：招式库、自检闸门、位置禁词
     val moves: String = "",
     val gate: String = "",
-    val bannedSoft: List<String> = emptyList()
+    val bannedSoft: List<String> = emptyList(),
+    // v4 内容包新增：三档人格开关（F 坏 / S 甜 / W 稳）与情话追加规矩
+    val tone: String = "",
+    val caution: String = ""
 )
 
 data class ContentCase(
@@ -115,7 +118,9 @@ data class ContentPack(
                     gate = p.optString("gate"),
                     bannedSoft = p.optJSONArray("banned_soft")?.let { a ->
                         (0 until a.length()).map { a.optString(it) }
-                    } ?: emptyList()
+                    } ?: emptyList(),
+                    tone = p.optString("tone"),
+                    caution = p.optString("caution")
                 ),
                 anchors = o.optJSONArray("anchors")?.let { a ->
                     (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
